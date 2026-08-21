@@ -1,0 +1,295 @@
+"use client";
+
+import React, { useState, useRef, useEffect } from "react";
+import {
+  MessageSquare,
+  X,
+  Send,
+  Sparkles,
+  Bot,
+  User,
+  RotateCcw,
+  Minimize2,
+  Maximize2,
+  BrainCircuit,
+  Stethoscope,
+  ChevronRight
+} from "lucide-react";
+import { AI_KNOWLEDGE_BASE } from "@/data/mockData";
+
+interface ChatMessage {
+  id: string;
+  sender: "ai" | "user";
+  text: string;
+  timestamp: string;
+}
+
+export function AiChatWidget() {
+  const [isOpen, setIsOpen] = useState(false);
+  const [inputText, setInputText] = useState("");
+  const [isTyping, setIsTyping] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      id: "welcome-1",
+      sender: "ai",
+      text: "Hello Dr. Smith! 👋 I am your **DiseaseTrack Epidemiological Copilot**. Ask me anything about current disease trajectories, outbreak hotspots, or clinical prevention protocols.",
+      timestamp: "Just now",
+    },
+  ]);
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  useEffect(() => {
+    if (isOpen) {
+      scrollToBottom();
+    }
+  }, [messages, isOpen, isTyping]);
+
+  const suggestedQuestions = [
+    { label: "Peak season risks", query: "Summarize peak season risks" },
+    { label: "Dengue outbreak stats", query: "Which location has highest dengue cases?" },
+    { label: "August surge anomaly", query: "Explain August surge anomaly" },
+    { label: "Action plan", query: "Recommend preventative action plan" },
+  ];
+
+  const handleSendMessage = (textToSend?: string) => {
+    const query = textToSend || inputText;
+    if (!query.trim()) return;
+
+    const userMessage: ChatMessage = {
+      id: `user-${Date.now()}`,
+      sender: "user",
+      text: query,
+      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    };
+
+    setMessages((prev) => [...prev, userMessage]);
+    setInputText("");
+    setIsTyping(true);
+
+    // Simulated AI response matching query keywords
+    setTimeout(() => {
+      let reply = AI_KNOWLEDGE_BASE.default;
+      const lowerQuery = query.toLowerCase();
+
+      if (lowerQuery.includes("peak") || lowerQuery.includes("monsoon") || lowerQuery.includes("season")) {
+        reply = AI_KNOWLEDGE_BASE.peak;
+      } else if (lowerQuery.includes("dengue") || lowerQuery.includes("location") || lowerQuery.includes("highest")) {
+        reply = AI_KNOWLEDGE_BASE.dengue;
+      } else if (lowerQuery.includes("august") || lowerQuery.includes("surge") || lowerQuery.includes("spike")) {
+        reply = AI_KNOWLEDGE_BASE.august;
+      } else if (lowerQuery.includes("action") || lowerQuery.includes("prevent") || lowerQuery.includes("plan") || lowerQuery.includes("recommend")) {
+        reply = AI_KNOWLEDGE_BASE.prevention;
+      }
+
+      const aiMessage: ChatMessage = {
+        id: `ai-${Date.now()}`,
+        sender: "ai",
+        text: reply,
+        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      };
+
+      setMessages((prev) => [...prev, aiMessage]);
+      setIsTyping(false);
+    }, 750);
+  };
+
+  const handleClearChat = () => {
+    setMessages([
+      {
+        id: `welcome-${Date.now()}`,
+        sender: "ai",
+        text: "Chat cleared. Ready for your next epidemiological inquiry, Dr. Smith!",
+        timestamp: "Just now",
+      },
+    ]);
+  };
+
+  return (
+    <div className="fixed bottom-6 right-6 z-50">
+      {/* Floating Trigger Button */}
+      {!isOpen && (
+        <button
+          onClick={() => setIsOpen(true)}
+          className="group flex items-center gap-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white px-4 py-3.5 rounded-full shadow-2xl hover:shadow-blue-500/50 transition-all duration-300 transform hover:scale-105 active:scale-95 cursor-pointer glow-pulse"
+        >
+          <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center">
+            <Sparkles className="w-3.5 h-3.5 text-white animate-spin-slow" />
+          </div>
+          <span className="font-bold text-sm tracking-wide">Ask AI Copilot</span>
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 border border-white" />
+        </button>
+      )}
+
+      {/* Floating Chat Panel Widget */}
+      {isOpen && (
+        <div className="w-[360px] sm:w-[420px] h-[580px] max-h-[85vh] bg-white rounded-3xl shadow-2xl border border-slate-200/90 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-300">
+          {/* Widget Header */}
+          <div className="bg-gradient-to-r from-[#0F172A] to-[#1E293B] text-white p-4 flex items-center justify-between shadow-md">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 to-cyan-400 flex items-center justify-center text-white shadow-md shadow-blue-500/30">
+                <BrainCircuit className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-bold text-sm text-white flex items-center gap-1.5">
+                  DiseaseTrack Copilot
+                  <span className="text-[9px] uppercase tracking-wider font-extrabold px-1.5 py-0.5 rounded bg-blue-500/30 text-blue-300 border border-blue-400/30">
+                    Mock AI
+                  </span>
+                </h3>
+                <p className="text-[11px] text-slate-300 flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  Online • Clinical Decision Support
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1 text-slate-300">
+              <button
+                onClick={handleClearChat}
+                title="Reset conversation"
+                className="p-1.5 hover:bg-slate-700/60 rounded-lg transition-colors cursor-pointer text-slate-300 hover:text-white"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => setIsOpen(false)}
+                title="Close chat"
+                className="p-1.5 hover:bg-slate-700/60 rounded-lg transition-colors cursor-pointer text-slate-300 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Quick Suggested Prompt Pills */}
+          <div className="bg-slate-50/90 border-b border-slate-100 p-2.5 overflow-x-auto no-scrollbar flex items-center gap-1.5 shrink-0">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider pl-1 shrink-0">
+              Suggestions:
+            </span>
+            {suggestedQuestions.map((q) => (
+              <button
+                key={q.label}
+                onClick={() => handleSendMessage(q.query)}
+                className="text-[11px] font-medium bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 px-2.5 py-1 rounded-full border border-slate-200 hover:border-blue-300 shadow-2xs whitespace-nowrap transition-colors cursor-pointer shrink-0"
+              >
+                {q.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Messages Area */}
+          <div className="flex-1 p-4 overflow-y-auto space-y-3.5 bg-slate-50/40">
+            {messages.map((msg) => (
+              <div
+                key={msg.id}
+                className={`flex gap-2.5 ${
+                  msg.sender === "user" ? "justify-end" : "justify-start"
+                }`}
+              >
+                {msg.sender === "ai" && (
+                  <div className="w-7 h-7 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+                    <Bot className="w-4 h-4" />
+                  </div>
+                )}
+
+                <div
+                  className={`max-w-[85%] rounded-2xl p-3.5 text-xs sm:text-sm leading-relaxed shadow-2xs ${
+                    msg.sender === "user"
+                      ? "bg-blue-600 text-white rounded-tr-xs"
+                      : "bg-white text-slate-800 border border-slate-200/80 rounded-tl-xs"
+                  }`}
+                >
+                  {/* Basic markdown parsing for bullet points and bolding */}
+                  <div className="whitespace-pre-line space-y-1">
+                    {msg.text.split("\n").map((line, i) => {
+                      if (line.startsWith("•") || line.startsWith("-")) {
+                        return (
+                          <div key={i} className="flex items-start gap-1.5 pl-1 my-0.5">
+                            <span className="text-blue-500 font-bold">•</span>
+                            <span>{line.replace(/^[•-]\s*/, "")}</span>
+                          </div>
+                        );
+                      }
+                      return <p key={i}>{line}</p>;
+                    })}
+                  </div>
+                  <div className="flex items-center justify-between mt-1.5 pt-1 border-t border-slate-100/60">
+                    <span
+                      className={`text-[10px] ${
+                        msg.sender === "user" ? "text-blue-200" : "text-slate-400"
+                      }`}
+                    >
+                      {msg.timestamp}
+                    </span>
+                    {msg.sender === "ai" && (
+                      <button
+                        onClick={() => navigator.clipboard.writeText(msg.text)}
+                        className="text-[10px] text-slate-400 hover:text-blue-600 font-medium ml-2 cursor-pointer transition-colors"
+                        title="Copy answer"
+                      >
+                        Copy
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {msg.sender === "user" && (
+                  <div className="w-7 h-7 rounded-xl bg-slate-800 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm font-bold text-[11px]">
+                    DS
+                  </div>
+                )}
+              </div>
+            ))}
+
+            {/* AI Typing Indicator */}
+            {isTyping && (
+              <div className="flex gap-2.5 items-center">
+                <div className="w-7 h-7 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                  <Bot className="w-4 h-4" />
+                </div>
+                <div className="bg-white border border-slate-200/80 rounded-2xl rounded-tl-xs px-4 py-3 shadow-2xs flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-blue-500 animate-bounce" />
+                  <span className="w-2 h-2 rounded-full bg-blue-500 animate-bounce [animation-delay:0.2s]" />
+                  <span className="w-2 h-2 rounded-full bg-blue-500 animate-bounce [animation-delay:0.4s]" />
+                  <span className="text-xs text-slate-400 ml-1 font-medium">
+                    Analyzing dataset trends...
+                  </span>
+                </div>
+              </div>
+            )}
+            <div ref={messagesEndRef} />
+          </div>
+
+          {/* Input Box */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSendMessage();
+            }}
+            className="p-3 bg-white border-t border-slate-200/80 flex items-center gap-2"
+          >
+            <input
+              type="text"
+              value={inputText}
+              onChange={(e) => setInputText(e.target.value)}
+              placeholder="Ask about cases, peak months, hotspots..."
+              className="flex-1 bg-slate-50 hover:bg-slate-100/70 focus:bg-white text-slate-800 text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all"
+            />
+            <button
+              type="submit"
+              disabled={!inputText.trim() || isTyping}
+              className="w-10 h-10 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:pointer-events-none text-white flex items-center justify-center transition-all shadow-md shadow-blue-500/25 cursor-pointer shrink-0 active:scale-95"
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
