@@ -55,8 +55,7 @@ def _load_df(url: str) -> pd.DataFrame:
     now = time.time()
     cached = _df_cache.get(url)
     if cached and (now - cached["ts"]) < CACHE_TTL:
-        return cached["df"]  # return from memory, no network call
-    # Cache miss — fetch from Cloudinary
+        return cached["df"] 
     ssl_context = ssl._create_unverified_context()
     with urllib.request.urlopen(url, context=ssl_context) as resp:
         csv_data = resp.read().decode("utf-8")
@@ -87,14 +86,12 @@ def _run_pipeline(df: pd.DataFrame, req_tools: dict) -> pd.DataFrame:
             col = args if isinstance(args, list) else [args]
             df = convert_to_int(df, col)
 
-    # Automatically ensure Month strings (e.g. 'Jan', 'Januvary') are converted to 1-12 integers
     if "Month" in df.columns:
         try:
             df = convert_month_to_num(df, "Month")
         except Exception:
             pass
 
-    # Automatically ensure Age, Year, Month floats (e.g. 50.144, 2024.0) are clean integers
     for col in ["Age", "Year", "Month", "PatientAge"]:
         if col in df.columns:
             try:
