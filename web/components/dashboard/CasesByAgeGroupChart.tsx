@@ -1,36 +1,39 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import {
-  PieChart,
-  Pie,
-  Cell,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
-import { UserCheck, Shield, Sparkles } from "lucide-react";
-import { AGE_GROUP_DISTRIBUTION } from "@/data/mockData";
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
+import { UserCheck } from "lucide-react";
+import { useDashboardData } from "@/context/dashboardContext";
+import { ageDataMap } from "@/utils/ageDataMap";
+import { renderThreeState } from "./commonTypes/threeStates";
+import { useValues } from "@/context/values";
+const COLORS = [
+  "#38BDF8",
+  "#3B82F6",
+  "#2563EB",
+  "#6366F1",
+  "#8B5CF6",
+  "#EC4899",
+];
 
 const CustomAgeTooltip = ({ active, payload }: any) => {
   if (active && payload && payload.length) {
     const data = payload[0].payload;
     return (
-      <div className="bg-slate-900/95 backdrop-blur-md text-white p-3.5 rounded-2xl shadow-2xl border border-slate-700/80 min-w-[190px] animate-in fade-in duration-150 z-50">
+      <div className="bg-slate-900/95 z-[990] backdrop-blur-md text-white p-3.5 rounded-2xl shadow-2xl border border-slate-700/80 min-w-47.5 animate-in fade-in duration-150">
         <div className="flex items-center gap-2 pb-1.5 mb-1.5 border-b border-slate-800">
           <span
             className="w-2.5 h-2.5 rounded-full"
             style={{ backgroundColor: data.color }}
           />
-          <span className="font-bold text-sm text-white">Age: {data.group}</span>
+          <span className="font-bold text-sm text-white">Age: {data.age}</span>
         </div>
         <div className="space-y-1 text-xs">
           <div className="flex justify-between">
             <span className="text-slate-400">Cases Recorded:</span>
-            <span className="font-bold text-white">{data.count.toLocaleString()}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-slate-400">Total Share:</span>
-            <span className="font-semibold text-cyan-300">{data.percentage}%</span>
+            <span className="font-bold text-white">
+              {data.count.toLocaleString()}
+            </span>
           </div>
         </div>
       </div>
@@ -41,20 +44,22 @@ const CustomAgeTooltip = ({ active, payload }: any) => {
 
 export function CasesByAgeGroupChart() {
   const [mounted, setMounted] = useState(false);
+  const { data, loading, error, fetchBox } = useDashboardData();
+  const [location, setLocation] = useState("");
+  const [disease, setDisease] = useState("");
+  const AgeData = data?.casesByAgeGroup;
+  const refined_data = ageDataMap(AgeData || {});
+  const isNull = refined_data.ageData.length === 0 ? true : false;
+  const isDiseaseDisable = location || "" ? true : false;
+  const isLocationDisable = disease || "" ? true : false;
+  const Locations = useValues().locations ?? [];
+  const Diseases = useValues().diseases ?? [];
 
   useEffect(() => {
     setMounted(true);
   }, []);
-
-  if (!mounted) {
-    return (
-      <div className="h-80 w-full rounded-2xl bg-white p-6 border border-slate-200/80 shadow-soft animate-pulse flex items-center justify-center">
-        <div className="text-sm text-slate-400">Loading Age Distribution...</div>
-      </div>
-    );
-  }
-
-  const COLORS = ["#38BDF8", "#3B82F6", "#2563EB", "#6366F1", "#8B5CF6", "#EC4899"];
+  const stateUI = renderThreeState(mounted, loading, error, isNull);
+  if (stateUI) return stateUI;
 
   return (
     <div className="bg-white h-full rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-soft hover:shadow-card-hover transition-all duration-300 flex flex-col justify-between">
@@ -68,13 +73,71 @@ export function CasesByAgeGroupChart() {
             <h3 className="font-bold text-slate-800 text-base sm:text-lg tracking-tight">
               Cases by Age Group
             </h3>
-            <p className="text-xs text-slate-500">Demographic cohort breakdown</p>
+            <p className="text-xs text-slate-500"></p>
           </div>
         </div>
+      </div>
+      <div className="flex gap-2 mt-1 mb-2">
+        <div className="flex items-center gap-2">
+          <label
+            htmlFor="Location"
+            className="text-sm font-medium text-gray-600"
+          >
+            Location:
+          </label>
 
-        <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100">
-          Peak: 21–30 yrs (26%)
-        </span>
+          <select
+            id="Location"
+            value={location}
+            disabled={isLocationDisable}
+            onChange={(e) => {
+              const value = e.target.value;
+              setLocation(value);
+            }}
+            className={`rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium outline-none focus:border-blue-500 ${isLocationDisable ? "opacity-50 cursor-not-allowed" : ""}`}
+          >
+            <option value={""}>All</option>
+            {Locations?.map((i) => (
+              <option value={i} key={i}>
+                {i}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex items-center gap-2">
+          <label
+            htmlFor="Disease"
+            className="text-sm font-medium text-gray-600"
+          >
+            Disease:
+          </label>
+
+          <select
+            id="Disease"
+            value={disease}
+            disabled={isDiseaseDisable}
+            onChange={(e) => {
+              const value = e.target.value;
+              setDisease(value);
+            }}
+            className={`rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium outline-none focus:border-blue-500 ${isDiseaseDisable ? "opacity-50 cursor-not-allowed" : ""}`}
+          >
+            <option value={""}>All</option>
+            {Diseases?.map((i) => (
+              <option value={i} key={i}>
+                {i}
+              </option>
+            ))}
+          </select>
+        </div>
+        <button
+          className="ml-auto bg-green-800 shadow-lg px-1.5 text-sm rounded-md font-semibold text-white cursor-pointer active:shadow"
+          onClick={() =>
+            fetchBox("5", { box5_location: location, box5_disease: disease })
+          }
+        >
+          update
+        </button>
       </div>
 
       {/* Donut Chart */}
@@ -83,7 +146,7 @@ export function CasesByAgeGroupChart() {
           <PieChart>
             <Tooltip content={<CustomAgeTooltip />} />
             <Pie
-              data={AGE_GROUP_DISTRIBUTION}
+              data={refined_data.ageData}
               cx="50%"
               cy="50%"
               innerRadius={55}
@@ -93,8 +156,11 @@ export function CasesByAgeGroupChart() {
               stroke="#FFFFFF"
               strokeWidth={2.5}
             >
-              {AGE_GROUP_DISTRIBUTION.map((entry, index) => (
-                <Cell key={`cell-age-${index}`} fill={COLORS[index % COLORS.length]} />
+              {refined_data.ageData.map((entry: any, index: any) => (
+                <Cell
+                  key={`cell-age-${index}`}
+                  fill={COLORS[index % COLORS.length]}
+                />
               ))}
             </Pie>
           </PieChart>
@@ -103,20 +169,19 @@ export function CasesByAgeGroupChart() {
         {/* Center label */}
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
           <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">
-            Cohorts
+            Age Groups
           </span>
           <span className="text-lg font-extrabold text-slate-900 leading-none">
-            6 Groups
+            {refined_data.TotalCases || "N/A"} cases
           </span>
-          <span className="text-[10px] text-slate-600 font-medium mt-0.5">Demographics</span>
         </div>
       </div>
 
       {/* Legend with count and percentage */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-3 border-t border-slate-100">
-        {AGE_GROUP_DISTRIBUTION.map((item, idx) => (
+        {refined_data.ageData.map((item, idx) => (
           <div
-            key={item.group}
+            key={item.age}
             className="p-2 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between"
           >
             <div className="flex items-center gap-1.5 overflow-hidden">
@@ -125,11 +190,13 @@ export function CasesByAgeGroupChart() {
                 style={{ backgroundColor: COLORS[idx] }}
               />
               <span className="text-[11px] font-bold text-slate-700 truncate">
-                {item.group}
+                {item.age}
               </span>
             </div>
             <div className="text-right shrink-0 ml-1">
-              <span className="text-xs font-bold text-slate-900">{item.percentage}%</span>
+              <span className="text-xs font-bold text-slate-900">
+                {item.count} cases
+              </span>
             </div>
           </div>
         ))}

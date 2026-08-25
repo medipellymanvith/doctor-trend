@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useContext } from "react";
 import {
   BarChart,
   Bar,
@@ -12,8 +12,12 @@ import {
   LabelList,
   Cell,
 } from "recharts";
-import { MapPin, ShieldAlert, Navigation } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { TOP_LOCATIONS } from "@/data/mockData";
+import { useDashboardData } from "@/context/dashboardContext";
+import { locationMap } from "@/utils/locationMap";
+import { renderThreeState } from "./commonTypes/threeStates";
+import { useValues } from "@/context/values";
 
 const CustomLocationTooltip = ({ active, payload }: any) => {
   if (active && payload && payload.length) {
@@ -30,8 +34,8 @@ const CustomLocationTooltip = ({ active, payload }: any) => {
               data.riskLevel === "Critical"
                 ? "bg-rose-500/20 text-rose-300 border border-rose-500/30"
                 : data.riskLevel === "High"
-                ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                : "bg-blue-500/20 text-blue-300 border border-blue-500/30"
+                  ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                  : "bg-blue-500/20 text-blue-300 border border-blue-500/30"
             }`}
           >
             {data.riskLevel} Risk
@@ -41,11 +45,9 @@ const CustomLocationTooltip = ({ active, payload }: any) => {
         <div className="space-y-1 text-xs">
           <div className="flex justify-between">
             <span className="text-slate-400">Recorded Cases:</span>
-            <span className="font-bold text-white text-sm">{data.cases.toLocaleString()}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-slate-400">Cluster Share:</span>
-            <span className="font-semibold text-cyan-300">{data.percentage}%</span>
+            <span className="font-bold text-white text-sm">
+              {data.cases.toLocaleString()}
+            </span>
           </div>
         </div>
       </div>
@@ -54,7 +56,6 @@ const CustomLocationTooltip = ({ active, payload }: any) => {
   return null;
 };
 
-// Custom top label for vertical bars
 const renderCustomBarLabel = (props: any) => {
   const { x, y, width, value } = props;
   const formatted = value >= 1000 ? `${(value / 1000).toFixed(1)}k` : value;
@@ -74,17 +75,23 @@ const renderCustomBarLabel = (props: any) => {
 
 export function CasesByLocationChart() {
   const [mounted, setMounted] = useState(false);
+  const { data, fetchBox, loading, error } = useDashboardData();
+  const refined_data = locationMap(data?.casesByLocation || {});
+  const [location, setLocation] = useState("");
+  const [disease, setDisease] = useState("");
+  const Locations = useValues().locations ?? [];
+  const Diseases = useValues().diseases ?? [];
+
+  const isNull = refined_data.length === 0 ? true : false;
+  const isDiseaseDisable = location || "" ? true : false;
+  const isLocationDisable = disease || "" ? true : false;
 
   useEffect(() => {
     setMounted(true);
   }, []);
-
-  if (!mounted) {
-    return (
-      <div className="h-80 w-full rounded-2xl bg-white p-6 border border-slate-200/80 shadow-soft animate-pulse flex items-center justify-center">
-        <div className="text-sm text-slate-400">Loading Regional Breakdown...</div>
-      </div>
-    );
+  const stateUI = renderThreeState(mounted, loading, error, isNull);
+  if (stateUI) {
+    return stateUI;
   }
 
   return (
@@ -97,24 +104,82 @@ export function CasesByLocationChart() {
           </div>
           <div>
             <h3 className="font-bold text-slate-800 text-base sm:text-lg tracking-tight">
-              Cases by Location (Top 6)
+              Cases by Location
             </h3>
             <p className="text-xs text-slate-500">
               Regional outbreak density & cluster volumes
             </p>
           </div>
         </div>
+      </div>
+      <div className="flex gap-2 mt-1 mb-2">
+        <div className="flex items-center gap-2">
+          <label
+            htmlFor="Location"
+            className="text-sm font-medium text-gray-600"
+          >
+            Location:
+          </label>
 
-        <span className="text-xs font-semibold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full border border-teal-100">
-          6 Key Districts
-        </span>
+          <select
+            id="Location"
+            value={location}
+            disabled={isLocationDisable}
+            onChange={(e) => {
+              const value = e.target.value;
+              setLocation(value);
+            }}
+            className={`rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium outline-none focus:border-blue-500 ${isLocationDisable ? "opacity-50 cursor-not-allowed" : ""}`}
+          >
+            <option value={""}>All</option>
+            {Locations?.map((i) => (
+              <option value={i} key={i}>
+                {i}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex items-center gap-2">
+          <label
+            htmlFor="Disease"
+            className="text-sm font-medium text-gray-600"
+          >
+            Disease:
+          </label>
+
+          <select
+            id="Disease"
+            value={disease}
+            disabled={isDiseaseDisable}
+            onChange={(e) => {
+              const value = e.target.value;
+              setDisease(value);
+            }}
+            className={`rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium outline-none focus:border-blue-500 ${isDiseaseDisable ? "opacity-50 cursor-not-allowed" : ""}`}
+          >
+            <option value={""}>All</option>
+            {Diseases?.map((i) => (
+              <option value={i} key={i}>
+                {i}
+              </option>
+            ))}
+          </select>
+        </div>
+        <button
+          className="ml-auto bg-green-800 shadow-lg px-1.5 text-sm rounded-md font-semibold text-white cursor-pointer active:shadow"
+          onClick={() =>
+            fetchBox("4", { box4_location: location, box4_disease: disease })
+          }
+        >
+          update
+        </button>
       </div>
 
       {/* Vertical Bar Chart Canvas */}
       <div className="h-72 w-full mt-2">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
-            data={TOP_LOCATIONS}
+            data={refined_data}
             margin={{ top: 22, right: 10, left: -10, bottom: 5 }}
             barCategoryGap={16}
           >
@@ -136,7 +201,11 @@ export function CasesByLocationChart() {
               </linearGradient>
             </defs>
 
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
+            <CartesianGrid
+              strokeDasharray="3 3"
+              vertical={false}
+              stroke="#F1F5F9"
+            />
 
             <XAxis
               dataKey="name"
@@ -154,7 +223,10 @@ export function CasesByLocationChart() {
               dx={-5}
             />
 
-            <Tooltip content={<CustomLocationTooltip />} cursor={{ fill: "rgba(241, 245, 249, 0.6)" }} />
+            <Tooltip
+              content={<CustomLocationTooltip />}
+              cursor={{ fill: "rgba(241, 245, 249, 0.6)" }}
+            />
 
             <Bar
               dataKey="cases"
@@ -177,9 +249,11 @@ export function CasesByLocationChart() {
       {/* Footer Details */}
       <div className="mt-2 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
         <span className="flex items-center gap-1.5 font-medium">
-          <span className="w-2.5 h-2.5 rounded-sm bg-rose-500" /> Hyderabad (Highest Surge Density)
+          <span className="w-2.5 h-2.5 rounded-sm bg-rose-500" />{" "}
+          {refined_data[0]?.name ? refined_data[0]?.name : "N/A"} has highest
+          recorded cases with{" "}
+          {refined_data[0]?.cases ? refined_data[0]?.cases : "N/A"} cases
         </span>
-        <span className="text-[11px] text-slate-600 font-bold">Top 6 represents 98.4% of cases</span>
       </div>
     </div>
   );

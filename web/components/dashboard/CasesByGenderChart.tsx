@@ -1,15 +1,13 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import {
-  PieChart,
-  Pie,
-  Cell,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import { Users2, UserCheck } from "lucide-react";
+import { useDashboardData } from "@/context/dashboardContext";
+import { renderThreeState } from "./commonTypes/threeStates";
+import { useGenderMap } from "@/utils/useGenderMap";
 import { GENDER_DISTRIBUTION } from "@/data/mockData";
+import { useValues } from "@/context/values";
 
 const CustomGenderTooltip = ({ active, payload }: any) => {
   if (active && payload && payload.length) {
@@ -21,16 +19,22 @@ const CustomGenderTooltip = ({ active, payload }: any) => {
             className="w-2.5 h-2.5 rounded-full"
             style={{ backgroundColor: data.color }}
           />
-          <span className="font-bold text-sm text-white">{data.gender} Patients</span>
+          <span className="font-bold text-sm text-white">
+            {data.gender} Patients
+          </span>
         </div>
         <div className="space-y-1 text-xs">
           <div className="flex justify-between">
             <span className="text-slate-400">Total Cases:</span>
-            <span className="font-bold text-white">{data.count.toLocaleString()}</span>
+            <span className="font-bold text-white">
+              {data.count.toLocaleString()}
+            </span>
           </div>
           <div className="flex justify-between">
             <span className="text-slate-400">Proportion:</span>
-            <span className="font-semibold text-blue-300">{data.percentage}%</span>
+            <span className="font-semibold text-blue-300">
+              {data.percentage}%
+            </span>
           </div>
         </div>
       </div>
@@ -41,24 +45,21 @@ const CustomGenderTooltip = ({ active, payload }: any) => {
 
 export function CasesByGenderChart() {
   const [mounted, setMounted] = useState(false);
-  const totalCases = GENDER_DISTRIBUTION.reduce((acc, curr) => acc + curr.count, 0);
-
+  const { data, loading, error, fetchBox } = useDashboardData();
+  const GenderData = data?.casesByGender;
+  const refined_Data = useGenderMap(GenderData);
+  const isNull = refined_Data?.length === 0;
+  const [disease, setDisease] = useState("");
+  const allDisease = useValues().diseases ?? [];
+  const totalCases =
+    refined_Data?.reduce((acc, item) => acc + item.count, 0) ?? 0;
   useEffect(() => {
     setMounted(true);
   }, []);
-
-  if (!mounted) {
-    return (
-      <div className="h-80 w-full rounded-2xl bg-white p-6 border border-slate-200/80 shadow-soft animate-pulse flex items-center justify-center">
-        <div className="text-sm text-slate-400">Loading Gender Distribution...</div>
-      </div>
-    );
+  const stateUI = renderThreeState(mounted, loading, error, isNull);
+  if (stateUI) {
+    return stateUI;
   }
-
-  const GRADIENTS = [
-    { id: "maleGrad", start: "#3B82F6", end: "#1D4ED8" },
-    { id: "femaleGrad", start: "#F472B6", end: "#DB2777" },
-  ];
 
   return (
     <div className="bg-white h-full rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-soft hover:shadow-card-hover transition-all duration-300 flex flex-col justify-between">
@@ -72,13 +73,54 @@ export function CasesByGenderChart() {
             <h3 className="font-bold text-slate-800 text-base sm:text-lg tracking-tight">
               Cases by Gender
             </h3>
-            <p className="text-xs text-slate-500">Demographic distribution split</p>
+            <p className="text-xs text-slate-500">
+              Demographic distribution split
+            </p>
           </div>
         </div>
 
-        <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100">
-          54% : 46%
+        <span className="text-xs flex gap-1 font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100">
+          <span>
+            {refined_Data?.find((i) => i.gender === "Male")?.percentage}%
+          </span>
+          :
+          <span>
+            {refined_Data?.find((i) => i.gender === "Female")?.percentage}%
+          </span>
         </span>
+      </div>
+      <div className="flex gap-2 mt-1 mb-2">
+        <div className="flex items-center gap-2">
+          <label
+            htmlFor="time-range"
+            className="text-sm font-medium text-gray-600"
+          >
+            Disease:
+          </label>
+
+          <select
+            id="time-range"
+            value={disease}
+            onChange={(e) => {
+              const value = e.target.value as "Month" | "Year";
+              setDisease(value);
+            }}
+            className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium outline-none focus:border-blue-500"
+          >
+            <option value={""}>All</option>
+            {allDisease?.map((i) => (
+              <option value={i} key={i}>
+                {i}
+              </option>
+            ))}
+          </select>
+        </div>
+        <button
+          className="ml-auto bg-green-800 shadow-lg px-1.5 text-sm rounded-md font-semibold text-white cursor-pointer active:shadow"
+          onClick={() => fetchBox("3", { box3_disease: disease })}
+        >
+          update
+        </button>
       </div>
 
       {/* Donut Chart with Center Total Stat */}
@@ -99,7 +141,7 @@ export function CasesByGenderChart() {
             <Tooltip content={<CustomGenderTooltip />} />
 
             <Pie
-              data={GENDER_DISTRIBUTION}
+              data={refined_Data ? refined_Data : GENDER_DISTRIBUTION}
               cx="50%"
               cy="50%"
               innerRadius={62}
@@ -121,15 +163,17 @@ export function CasesByGenderChart() {
             Total Cases
           </span>
           <span className="text-xl font-extrabold text-slate-900 leading-tight">
-            142.8k
+            {totalCases ?? 0}
           </span>
-          <span className="text-[10px] text-slate-600 font-medium">Recorded</span>
+          <span className="text-[10px] text-slate-600 font-medium">
+            Recorded
+          </span>
         </div>
       </div>
 
       {/* Custom Legend Section */}
       <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100">
-        {GENDER_DISTRIBUTION.map((item, idx) => (
+        {refined_Data?.map((item, idx) => (
           <div
             key={item.gender}
             className={`p-2.5 rounded-xl border flex items-center justify-between ${
@@ -144,7 +188,9 @@ export function CasesByGenderChart() {
                 style={{ backgroundColor: item.color }}
               />
               <div>
-                <p className="text-xs font-bold text-slate-800">{item.gender}</p>
+                <p className="text-xs font-bold text-slate-800">
+                  {item.gender}
+                </p>
                 <p className="text-[11px] text-slate-500 font-medium">
                   {item.count.toLocaleString()}
                 </p>

@@ -42,6 +42,8 @@ model userDatasets {
   fileName  String
   time      DateTime @default(now())
 
+  cleanedDs String?
+
   doctorId  String
   doctor    Doctors  @relation(fields: [doctorId], references: [doctorId])
 }

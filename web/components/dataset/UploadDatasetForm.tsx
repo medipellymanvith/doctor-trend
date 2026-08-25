@@ -18,6 +18,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { SAMPLE_CSV_CONTENT } from "@/data/mockData";
+import { CleanPipelineModal } from "./CleanPipelineModal";
 
 export interface StoredDatasetMeta {
   fileName: string;
@@ -27,6 +28,7 @@ export interface StoredDatasetMeta {
   columnCount: number;
   headers: string[];
   records: Array<Record<string, string>>;
+  datasetId?: string;
 }
 
 const STORAGE_KEY = "disease_dataset";
@@ -42,7 +44,22 @@ export function UploadDatasetForm() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Load existing dataset metadata from localStorage on mount
+  // Cleaning Pipeline Modal State
+  const [cleanModal, setCleanModal] = useState<{
+    isOpen: boolean;
+    fileName: string;
+    fileUrl: string;
+    datasetId?: string;
+    fiveRows: Array<Record<string, string>>;
+    nullValues: Record<string, number>;
+  }>({
+    isOpen: false,
+    fileName: "",
+    fileUrl: "",
+    fiveRows: [],
+    nullValues: {},
+  });
+
   useEffect(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
@@ -122,6 +139,8 @@ export function UploadDatasetForm() {
         throw new Error(errJson.error || "Failed to upload file to server.");
       }
 
+      const uploadJson = await apiRes.json();
+
       // 2. Parse and save locally for immediate in-browser inspection
       const text = await selectedFile.text();
       const { headers, records } = parseCSV(text);
@@ -142,6 +161,29 @@ export function UploadDatasetForm() {
         return;
       }
 
+      // Calculate first 5 rows
+      const fiveRows = records.slice(0, 5);
+
+      // Calculate null counts per column
+      const nullValues: Record<string, number> = {};
+      headers.forEach((h) => {
+        nullValues[h] = 0;
+      });
+      records.forEach((row) => {
+        headers.forEach((h) => {
+          const val = row[h];
+          if (
+            val === undefined ||
+            val === null ||
+            val.trim() === "" ||
+            val.toLowerCase() === "nan" ||
+            val.toLowerCase() === "null"
+          ) {
+            nullValues[h] = (nullValues[h] || 0) + 1;
+          }
+        });
+      });
+
       const formattedSize =
         selectedFile.size < 1024 * 1024
           ? `${(selectedFile.size / 1024).toFixed(1)} KB`
@@ -158,13 +200,28 @@ export function UploadDatasetForm() {
         columnCount: headers.length,
         headers,
         records,
+        datasetId: uploadJson.datasetId,
       };
 
       localStorage.setItem(STORAGE_KEY, JSON.stringify(datasetPayload));
+      if (uploadJson.datasetId) {
+        localStorage.setItem("active_dataset_id", uploadJson.datasetId);
+      }
       setStoredData(datasetPayload);
       setSuccessMsg(
         `Dataset "${selectedFile.name}" successfully uploaded and saved (${records.length} records, ${headers.length} columns)!`,
       );
+
+      // Open Cleaning Pipeline Modal
+      setCleanModal({
+        isOpen: true,
+        fileName: selectedFile.name,
+        fileUrl: uploadJson.url,
+        datasetId: uploadJson.datasetId,
+        fiveRows,
+        nullValues,
+      });
+
       setSelectedFile(null);
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
@@ -549,6 +606,24 @@ export function UploadDatasetForm() {
           </div>
         )}
       </div>
+
+      {/* Automated AI Cleaning Pipeline Pop-up Modal */}
+      <CleanPipelineModal
+        isOpen={cleanModal.isOpen}
+        onClose={() => setCleanModal((prev) => ({ ...prev, isOpen: false }))}
+        fileName={cleanModal.fileName}
+        fileUrl={cleanModal.fileUrl}
+        datasetId={cleanModal.datasetId}
+        fiveRows={cleanModal.fiveRows}
+        nullValues={cleanModal.nullValues}
+        onCleanSuccess={(cleanedResult) => {
+          if (cleanedResult) {
+            setSuccessMsg(
+              `Dataset cleaned & normalized: ${cleanedResult.rows?.toLocaleString()} rows, ${cleanedResult.columns?.length} features, 0 nulls remaining!`,
+            );
+          }
+        }}
+      />
     </div>
   );
 }

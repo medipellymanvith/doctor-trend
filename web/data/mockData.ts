@@ -238,73 +238,11 @@ export const MONTHLY_TREND_DATA: MonthlyTrend[] = [
 ];
 
 // 3. Cases by Disease
-export const DISEASE_DISTRIBUTION: DiseaseStat[] = [
-  {
-    name: "Dengue",
-    cases: 38450,
-    percentage: 26.9,
-    color: "#EF4444",
-    gradientStart: "#F87171",
-    gradientEnd: "#DC2626",
-    trend: "+24.2%",
-    severity: "Critical",
-  },
-  {
-    name: "Malaria",
-    cases: 29650,
-    percentage: 20.8,
-    color: "#F97316",
-    gradientStart: "#FB923C",
-    gradientEnd: "#EA580C",
-    trend: "+14.5%",
-    severity: "High",
-  },
-  {
-    name: "Typhoid",
-    cases: 25800,
-    percentage: 18.1,
-    color: "#F59E0B",
-    gradientStart: "#FBBF24",
-    gradientEnd: "#D97706",
-    trend: "+8.3%",
-    severity: "High",
-  },
-  {
-    name: "Influenza",
-    cases: 21400,
-    percentage: 15.0,
-    color: "#3B82F6",
-    gradientStart: "#60A5FA",
-    gradientEnd: "#2563EB",
-    trend: "-5.1%",
-    severity: "Moderate",
-  },
-  {
-    name: "COVID-19",
-    cases: 19800,
-    percentage: 13.9,
-    color: "#8B5CF6",
-    gradientStart: "#A78BFA",
-    gradientEnd: "#7C3AED",
-    trend: "-12.4%",
-    severity: "Moderate",
-  },
-  {
-    name: "Cholera",
-    cases: 7750,
-    percentage: 5.3,
-    color: "#06B6D4",
-    gradientStart: "#22D3EE",
-    gradientEnd: "#0891B2",
-    trend: "+3.2%",
-    severity: "Low",
-  },
-];
 
 // 4. Cases by Gender
 export const GENDER_DISTRIBUTION: GenderStat[] = [
-  { gender: "Male", count: 77139, percentage: 54.0, color: "#2563EB" },
-  { gender: "Female", count: 65711, percentage: 46.0, color: "#EC4899" },
+  { gender: "Male", count: 0, percentage: 0, color: "#2563EB" },
+  { gender: "Female", count: 0, percentage: 0, color: "#EC4899" },
 ];
 
 // 5. Top 6 Locations
@@ -565,33 +503,3 @@ PT-1014,Ayesha Khan,12,Female,Dengue,Hyderabad,Aug,2025,High,Under Observation
 PT-1015,Rajesh Patel,49,Male,Cholera,Khammam,Jul,2025,Moderate,Discharged`;
 
 // 12. Mock AI Copilot Knowledge Responses
-export const AI_KNOWLEDGE_BASE: Record<string, string> = {
-  peak: `**Peak Season Epidemiological Analysis:**
-• **Primary Surge Period:** August – September exhibits the highest transmission surge (peak of 14,280 cases in August).
-• **Dominant Vector Diseases:** Dengue (38,450 total cases, +24.2% YoY) and Malaria (29,650 cases) correlate strongly with post-monsoon water stagnation.
-• **Action Recommendation:** Intensify larval source reduction and vector fogging in Hyderabad and Warangal hotspots 3 weeks prior to July peak.`,
-
-  dengue: `**Dengue Burden & Geographic Distribution:**
-• **Total Dengue Cases:** 38,450 (26.9% of all disease incidents).
-• **Highest Density Zone:** Hyderabad accounts for 48,200 total cases with over 42% attributed to vector-borne Dengue.
-• **Hospitalization Rate:** 18.2% categorized as Severe or High Alert requiring platelet monitoring.
-• **Clinical Protocol:** Recommend activating NS1 antigen rapid screening camps in high-density urban wards.`,
-
-  august: `**August Case Spike Diagnostics:**
-• **Monthly Volume:** 14,280 cases (approx. 10% of annual caseload in 31 days).
-• **Key Drivers:** Overlapping transmission windows for Dengue (4,950 cases) and Malaria (3,450 cases) following monsoon downpours.
-• **Age Demographics:** 21–30 age group represents highest vulnerability (26.0%) due to daily work commute exposure.`,
-
-  prevention: `**Clinical & Public Health Action Plan:**
-1. **Targeted Vector Control:** Deploy larvicides in top 3 clusters: Hyderabad, Warangal, and Karimnagar.
-2. **Hospital Bed Readiness:** Allocate dedicated dengue/typhoid isolation units in district tertiary centers before Q3.
-3. **Public Advisory:** Issue fever surveillance alerts for symptoms persisting >48 hours with warning signs of thrombocytopenia.
-4. **Community Screening:** Mobile diagnostic vans for remote areas in Khammam & Medak.`,
-
-  default: `**DiseaseTrack Epidemiological Insight:**
-Based on current surveillance of 142,850 logged cases across 18 monitored zones:
-• **Overall Trend:** Total cases are up +18.5% YoY, primarily fueled by urban vector transmission.
-• **Gender Split:** 54.0% Male vs 46.0% Female cases recorded.
-• **Highest Impact Area:** Hyderabad (48,200 cases), followed by Warangal (28,400 cases).
-• Let me know if you would like deeper breakdowns by demographic age groups, monthly heatmaps, or specific disease pathogens.`,
-};

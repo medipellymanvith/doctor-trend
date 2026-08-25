@@ -1,21 +1,10 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
-import {
-  MessageSquare,
-  X,
-  Send,
-  Sparkles,
-  Bot,
-  User,
-  RotateCcw,
-  Minimize2,
-  Maximize2,
-  BrainCircuit,
-  Stethoscope,
-  ChevronRight
-} from "lucide-react";
-import { AI_KNOWLEDGE_BASE } from "@/data/mockData";
+import { useState, useRef, useEffect } from "react";
+import { X, Send, Sparkles, Bot, RotateCcw, BrainCircuit } from "lucide-react";
+
+import { useAuth } from "@/lib/AuthContext";
+import { SAMPLE_CSV_CONTENT } from "@/data/mockData";
 
 interface ChatMessage {
   id: string;
@@ -28,11 +17,12 @@ export function AiChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [inputText, setInputText] = useState("");
   const [isTyping, setIsTyping] = useState(false);
+  const { user } = useAuth();
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: "welcome-1",
       sender: "ai",
-      text: "Hello Dr. Smith! 👋 I am your **DiseaseTrack Epidemiological Copilot**. Ask me anything about current disease trajectories, outbreak hotspots, or clinical prevention protocols.",
+      text: `Hello ${user?.username ?? ""} 👋 I am your **DiseaseTrack AI Copilot**. I have direct access to your currently loaded dataset in the **Data Information** tab. Ask me anything about specific disease counts, patient demographics, regional epicenters, or dataset columns!`,
       timestamp: "Just now",
     },
   ]);
@@ -51,12 +41,71 @@ export function AiChatWidget() {
 
   const suggestedQuestions = [
     { label: "Peak season risks", query: "Summarize peak season risks" },
-    { label: "Dengue outbreak stats", query: "Which location has highest dengue cases?" },
+    {
+      label: "Dengue outbreak stats",
+      query: "Which location has highest dengue cases?",
+    },
     { label: "August surge anomaly", query: "Explain August surge anomaly" },
     { label: "Action plan", query: "Recommend preventative action plan" },
   ];
 
-  const handleSendMessage = (textToSend?: string) => {
+  const getLoadedDatasetInfo = () => {
+    try {
+      if (typeof window !== "undefined") {
+        const saved = localStorage.getItem("disease_dataset");
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (
+            parsed.records &&
+            Array.isArray(parsed.records) &&
+            parsed.records.length > 0
+          ) {
+            return {
+              fileName: parsed.fileName || "Uploaded Dataset",
+              rowCount: parsed.rowCount || parsed.records.length,
+              columnCount:
+                parsed.columnCount || (parsed.headers ? parsed.headers.length : 0),
+              headers: parsed.headers || Object.keys(parsed.records[0]),
+              sampleRows: parsed.records.slice(0, 10),
+              isCleaned: !!parsed.isCleaned,
+            };
+          }
+        }
+      }
+    } catch (err) {
+      console.error("Error reading dataset for AI chat:", err);
+    }
+
+    // Fallback to demo CSV content so AI always has accurate data-information context
+    const lines = SAMPLE_CSV_CONTENT.split(/\r?\n/).filter(
+      (l) => l.trim().length > 0,
+    );
+    const headers = lines[0]
+      .split(",")
+      .map((h) => h.trim().replace(/^"|"$/g, ""));
+    const sampleRows: Array<Record<string, string>> = [];
+    for (let i = 1; i <= Math.min(8, lines.length - 1); i++) {
+      const cols = lines[i]
+        .split(",")
+        .map((c) => c.trim().replace(/^"|"$/g, ""));
+      const rowObj: Record<string, string> = {};
+      headers.forEach((h, idx) => {
+        rowObj[h] = cols[idx] || "";
+      });
+      sampleRows.push(rowObj);
+    }
+
+    return {
+      fileName: "state_epidemiology_demo_2025.csv",
+      rowCount: lines.length - 1,
+      columnCount: headers.length,
+      headers,
+      sampleRows,
+      isCleaned: false,
+    };
+  };
+
+  const handleSendMessage = async (textToSend?: string) => {
     const query = textToSend || inputText;
     if (!query.trim()) return;
 
@@ -64,38 +113,59 @@ export function AiChatWidget() {
       id: `user-${Date.now()}`,
       sender: "user",
       text: query,
-      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      timestamp: new Date().toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
     };
 
     setMessages((prev) => [...prev, userMessage]);
     setInputText("");
     setIsTyping(true);
 
-    // Simulated AI response matching query keywords
-    setTimeout(() => {
-      let reply = AI_KNOWLEDGE_BASE.default;
-      const lowerQuery = query.toLowerCase();
+    const datasetInfo = getLoadedDatasetInfo();
 
-      if (lowerQuery.includes("peak") || lowerQuery.includes("monsoon") || lowerQuery.includes("season")) {
-        reply = AI_KNOWLEDGE_BASE.peak;
-      } else if (lowerQuery.includes("dengue") || lowerQuery.includes("location") || lowerQuery.includes("highest")) {
-        reply = AI_KNOWLEDGE_BASE.dengue;
-      } else if (lowerQuery.includes("august") || lowerQuery.includes("surge") || lowerQuery.includes("spike")) {
-        reply = AI_KNOWLEDGE_BASE.august;
-      } else if (lowerQuery.includes("action") || lowerQuery.includes("prevent") || lowerQuery.includes("plan") || lowerQuery.includes("recommend")) {
-        reply = AI_KNOWLEDGE_BASE.prevention;
-      }
+    try {
+      const res = await fetch("/api/chat-model", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          question: query,
+          datasetInfo,
+        }),
+      });
+
+      const data = await res.json();
+      const reply =
+        data.success && data.answer
+          ? data.answer
+          : "Sorry, I couldn't process that. Please try again.";
 
       const aiMessage: ChatMessage = {
         id: `ai-${Date.now()}`,
         sender: "ai",
         text: reply,
-        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        timestamp: new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
       };
 
       setMessages((prev) => [...prev, aiMessage]);
+    } catch {
+      const errorMessage: ChatMessage = {
+        id: `ai-error-${Date.now()}`,
+        sender: "ai",
+        text: "⚠️ Network error. Please check your connection and try again.",
+        timestamp: new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+      };
+      setMessages((prev) => [...prev, errorMessage]);
+    } finally {
       setIsTyping(false);
-    }, 750);
+    }
   };
 
   const handleClearChat = () => {
@@ -103,7 +173,7 @@ export function AiChatWidget() {
       {
         id: `welcome-${Date.now()}`,
         sender: "ai",
-        text: "Chat cleared. Ready for your next epidemiological inquiry, Dr. Smith!",
+        text: `Chat cleared. Ready for your next epidemiological inquiry, Dr.${user?.username || "Doctor"}!`,
         timestamp: "Just now",
       },
     ]);
@@ -120,7 +190,7 @@ export function AiChatWidget() {
           <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center">
             <Sparkles className="w-3.5 h-3.5 text-white animate-spin-slow" />
           </div>
-          <span className="font-bold text-sm tracking-wide">Ask AI Copilot</span>
+          <span className="font-bold text-sm tracking-wide">Ask AI</span>
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 border border-white" />
         </button>
       )}
@@ -138,7 +208,7 @@ export function AiChatWidget() {
                 <h3 className="font-bold text-sm text-white flex items-center gap-1.5">
                   DiseaseTrack Copilot
                   <span className="text-[9px] uppercase tracking-wider font-extrabold px-1.5 py-0.5 rounded bg-blue-500/30 text-blue-300 border border-blue-400/30">
-                    Mock AI
+                    Gemini
                   </span>
                 </h3>
                 <p className="text-[11px] text-slate-300 flex items-center gap-1">
@@ -209,7 +279,10 @@ export function AiChatWidget() {
                     {msg.text.split("\n").map((line, i) => {
                       if (line.startsWith("•") || line.startsWith("-")) {
                         return (
-                          <div key={i} className="flex items-start gap-1.5 pl-1 my-0.5">
+                          <div
+                            key={i}
+                            className="flex items-start gap-1.5 pl-1 my-0.5"
+                          >
                             <span className="text-blue-500 font-bold">•</span>
                             <span>{line.replace(/^[•-]\s*/, "")}</span>
                           </div>
@@ -221,7 +294,9 @@ export function AiChatWidget() {
                   <div className="flex items-center justify-between mt-1.5 pt-1 border-t border-slate-100/60">
                     <span
                       className={`text-[10px] ${
-                        msg.sender === "user" ? "text-blue-200" : "text-slate-400"
+                        msg.sender === "user"
+                          ? "text-blue-200"
+                          : "text-slate-400"
                       }`}
                     >
                       {msg.timestamp}

@@ -220,9 +220,20 @@ export function DatasetPreviewTable() {
               <FileSpreadsheet className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-slate-800 text-base sm:text-lg">
-                Epidemiological Dataset Records
-              </h3>
+              <div className="flex items-center gap-2">
+                <h3 className="font-bold text-slate-800 text-base sm:text-lg">
+                  Epidemiological Dataset Records
+                </h3>
+                {(dataset as any)?.isCleaned ? (
+                  <Badge variant="success" size="sm">
+                    AI Cleaned
+                  </Badge>
+                ) : (
+                  <Badge variant="secondary" size="sm">
+                    Raw Data
+                  </Badge>
+                )}
+              </div>
               <p className="text-xs text-slate-500">
                 Viewing {currentRows.length} of {totalRecords} records
                 {searchTerm && ` (Filtered by "${searchTerm}")`}
@@ -230,7 +241,15 @@ export function DatasetPreviewTable() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              onClick={loadDatasetFromStorage}
+              variant="outline"
+              size="sm"
+              icon={<Sparkles className="w-3.5 h-3.5 text-blue-600" />}
+            >
+              Refresh Table
+            </Button>
             {/* Search Input */}
             <div className="relative flex-1 sm:w-64">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />

@@ -21,7 +21,8 @@ export default function UploadDatasetPage() {
             Upload Surveillance Dataset
           </h1>
           <p className="text-xs sm:text-sm text-slate-500">
-            Import epidemiological CSV files to browser storage with schema validation
+            Import epidemiological CSV files to browser storage with schema
+            validation
           </p>
         </div>
       </div>
