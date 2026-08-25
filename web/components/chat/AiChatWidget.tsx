@@ -13,6 +13,121 @@ interface ChatMessage {
   timestamp: string;
 }
 
+function formatInline(text: string) {
+  const parts = text.split(/(\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g);
+  return parts.map((part, index) => {
+    if (part.startsWith("***") && part.endsWith("***") && part.length > 6) {
+      return (
+        <strong key={index} className="font-semibold text-slate-900 italic">
+          {part.slice(3, -3)}
+        </strong>
+      );
+    }
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={index} className="font-semibold text-slate-900">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code
+          key={index}
+          className="px-1.5 py-0.5 rounded bg-slate-100 text-blue-700 font-mono text-[11px] font-medium border border-slate-200/80"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
+      return (
+        <em key={index} className="italic text-slate-800">
+          {part.slice(1, -1)}
+        </em>
+      );
+    }
+    return part;
+  });
+}
+
+function renderFormattedMessage(text: string, isUser: boolean) {
+  if (isUser) {
+    return <p className="whitespace-pre-wrap">{text}</p>;
+  }
+
+  const lines = text.split(/\r?\n/);
+  return lines.map((line, idx) => {
+    const trimmed = line.trim();
+
+    if (!trimmed) {
+      return <div key={idx} className="h-1.5" />;
+    }
+
+    if (trimmed === "---" || trimmed === "***" || trimmed === "--" || trimmed === "•") {
+      return <hr key={idx} className="my-2 border-slate-200" />;
+    }
+
+    if (trimmed.startsWith("### ")) {
+      return (
+        <h4
+          key={idx}
+          className="font-bold text-slate-900 text-xs sm:text-sm mt-2 mb-1 flex items-center gap-1.5"
+        >
+          {formatInline(trimmed.replace(/^###\s+/, ""))}
+        </h4>
+      );
+    }
+
+    if (trimmed.startsWith("## ")) {
+      return (
+        <h3
+          key={idx}
+          className="font-bold text-slate-900 text-sm mt-2.5 mb-1 pb-0.5 border-b border-slate-100"
+        >
+          {formatInline(trimmed.replace(/^##\s+/, ""))}
+        </h3>
+      );
+    }
+
+    if (trimmed.startsWith("# ")) {
+      return (
+        <h2 key={idx} className="font-extrabold text-slate-900 text-sm mt-3 mb-1">
+          {formatInline(trimmed.replace(/^#\s+/, ""))}
+        </h2>
+      );
+    }
+
+    const bulletMatch = trimmed.match(/^([*•-])\s+(.*)/);
+    if (bulletMatch) {
+      return (
+        <div key={idx} className="flex items-start gap-2 pl-1 my-0.5 leading-snug">
+          <span className="text-blue-500 font-bold text-xs select-none mt-0.5">•</span>
+          <span className="text-slate-700 flex-1">{formatInline(bulletMatch[2])}</span>
+        </div>
+      );
+    }
+
+    const numberMatch = trimmed.match(/^(\d+[\.)])\s+(.*)/);
+    if (numberMatch) {
+      return (
+        <div key={idx} className="flex items-start gap-2 pl-1 my-0.5 leading-snug">
+          <span className="text-blue-600 font-bold text-xs min-w-4 select-none">
+            {numberMatch[1]}
+          </span>
+          <span className="text-slate-700 flex-1">{formatInline(numberMatch[2])}</span>
+        </div>
+      );
+    }
+
+    return (
+      <p key={idx} className="text-slate-700 leading-relaxed my-0.5">
+        {formatInline(line)}
+      </p>
+    );
+  });
+}
+
 export function AiChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [inputText, setInputText] = useState("");
@@ -274,22 +389,9 @@ export function AiChatWidget() {
                       : "bg-white text-slate-800 border border-slate-200/80 rounded-tl-xs"
                   }`}
                 >
-                  {/* Basic markdown parsing for bullet points and bolding */}
-                  <div className="whitespace-pre-line space-y-1">
-                    {msg.text.split("\n").map((line, i) => {
-                      if (line.startsWith("•") || line.startsWith("-")) {
-                        return (
-                          <div
-                            key={i}
-                            className="flex items-start gap-1.5 pl-1 my-0.5"
-                          >
-                            <span className="text-blue-500 font-bold">•</span>
-                            <span>{line.replace(/^[•-]\s*/, "")}</span>
-                          </div>
-                        );
-                      }
-                      return <p key={i}>{line}</p>;
-                    })}
+                  {/* Rich markdown formatting for AI responses */}
+                  <div className="space-y-1.5 text-xs sm:text-sm">
+                    {renderFormattedMessage(msg.text, msg.sender === "user")}
                   </div>
                   <div className="flex items-center justify-between mt-1.5 pt-1 border-t border-slate-100/60">
                     <span
