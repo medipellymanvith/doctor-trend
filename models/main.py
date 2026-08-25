@@ -36,9 +36,9 @@ app.add_middleware(
 )
 
 cloudinary.config(
-    cloud_name=os.getenv("CLOUDINARY_CLOUD_NAME", "dvd8yytqv"),
-    api_key=os.getenv("CLOUDINARY_API_KEY", "568546867978521"),
-    api_secret=os.getenv("CLOUDINARY_API_SECRET", "4Gx5qGgmUanNdLd_IPCYcgANmxU"),
+    cloud_name=os.getenv("CLOUDINARY_CLOUD_NAME"),
+    api_key=os.getenv("CLOUDINARY_API_KEY"),
+    api_secret=os.getenv("CLOUDINARY_API_SECRET"),
     secure=True,
 )
 
