@@ -33,11 +33,18 @@ app.add_middleware(
 )
 
 cloudinary.config(
-    cloud_name="dvd8yytqv",
-    api_key="568546867978521",
-    api_secret="4Gx5qGgmUanNdLd_IPCYcgANmxU",
+    cloud_name=os.getenv("CLOUDINARY_CLOUD_NAME", "dvd8yytqv"),
+    api_key=os.getenv("CLOUDINARY_API_KEY", "568546867978521"),
+    api_secret=os.getenv("CLOUDINARY_API_SECRET", "4Gx5qGgmUanNdLd_IPCYcgANmxU"),
     secure=True,
 )
+
+
+@app.get("/")
+@app.get("/health")
+def health_check():
+    return {"status": "ok", "message": "Cortex Data API is running"}
+
 
 
 AGE_GROUPS = {
@@ -259,8 +266,8 @@ def api_cases_by_location(
 ):
     df = _load_df(url)
     if disease is None and location is None:
-        result = group_by_count(_load_df(url),"Location","Disease")
-    if disease is None and location is not None:
+        result = group_by_count(df, "Location", "Disease")
+    elif disease is None and location is not None:
         result = value_counts_by_value(
             "group_by_count",
             df,
@@ -268,7 +275,7 @@ def api_cases_by_location(
             condition_col="Location",
             condition_val=location,
         )
-    if disease is not None and location is None:
+    elif disease is not None and location is None:
         result = value_counts_by_value(
             "group_by_count",
             df,
@@ -276,9 +283,12 @@ def api_cases_by_location(
             condition_col="Disease",
             condition_val=disease,
         )
-    if disease is not None and location is not None:
-        result = None
-    print(result.to_dict())
+    else:
+        filtered = df.loc[
+            (df["Disease"].astype(str).str.strip().str.casefold() == disease.strip().casefold()) &
+            (df["Location"].astype(str).str.strip().str.casefold() == location.strip().casefold())
+        ]
+        return {disease: len(filtered)}
     return result.to_dict()
 
 @app.get("/api/case-by-ages")
@@ -289,8 +299,8 @@ def api_case_by_ages(
 ):
     df = _load_df(url)
     if disease is None and location is None:
-        result = group_by_count(df,"AgeGroup","Disease")
-    if disease is None and location is not None:
+        result = group_by_count(df, "AgeGroup", "Disease")
+    elif disease is None and location is not None:
         result = value_counts_by_value(
             "group_by_count",
             df,
@@ -298,7 +308,7 @@ def api_case_by_ages(
             condition_col="Location",
             condition_val=location,
         )
-    if disease is not None and location is None:
+    elif disease is not None and location is None:
         result = value_counts_by_value(
             "group_by_count",
             df,
@@ -306,8 +316,14 @@ def api_case_by_ages(
             condition_col="Disease",
             condition_val=disease,
         )
-    if disease is not None and location is not None:
-        result = None
+    else:
+        filtered = df.loc[
+            (df["Disease"].astype(str).str.strip().str.casefold() == disease.strip().casefold()) &
+            (df["Location"].astype(str).str.strip().str.casefold() == location.strip().casefold())
+        ]
+        if "AgeGroup" in filtered.columns:
+            return filtered["AgeGroup"].value_counts().to_dict()
+        return {}
     return result.to_dict()
 
 @app.get("/api/dataset-heatmap")
